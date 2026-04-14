@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>北興圖書館 · 密室解謎</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;700;900&family=Noto+Sans+TC:wght@300;400;700&display=swap');
+
+  :root {
+    --ink: #1a0a00;
+    --paper: #fdf6e3;
+    --amber: #c8860a;
+    --rust: #a84c2f;
+    --sage: #4a6741;
+    --mist: #8ba3b0;
+    --gold: #d4a843;
+    --shadow: rgba(26,10,0,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--ink);
+    font-family: 'Noto Sans TC', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 59px, rgba(200,134,10,0.06) 60px),
+      repeating-linear-gradient(90deg, transparent, transparent 59px, rgba(200,134,10,0.06) 60px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .scene {
+    position: relative;
+    z-index: 1;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  /* ── HEADER ── */
+  .header {
+    text-align: center;
+    margin-bottom: 48px;
+    animation: fadeDown 0.9s ease both;
+  }
+  .header .subtitle {
+    font-size: 0.75rem;
+    letter-spacing: 0.4em;
+    color: var(--amber);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .header h1 {
+    font-family: 'Noto Serif TC', serif;
+    font-size: clamp(2rem, 6vw, 3.2rem);
+    font-weight: 900;
+    color: var(--paper);
+    line-height: 1.2;
+    text-shadow: 0 0 40px rgba(200,134,10,0.4);
+  }
+  .header h1 span { color: var(--gold); }
+  .header .tagline {
+    margin-top: 14px;
+    font-size: 0.9rem;
+    color: #9a8a75;
+    letter-spacing: 0.1em;
+  }
+
+  /* ── PROGRESS BAR ── */
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 32px;
+    animation: fadeDown 1s 0.2s ease both;
+  }
+  .progress-label { font-size: 0.78rem; color: #7a6a55; white-space: nowrap; letter-spacing: 0.08em; }
+  .progress-track {
+    flex: 1;
+    height: 4px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--amber), var(--gold));
+    border-radius: 2px;
+    transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: 0 0 8px rgba(200,134,10,0.6);
+  }
+  .progress-count { font-size: 0.78rem; color: var(--gold); font-weight: 700; }
+
+  /* ── PUZZLE CARD ── */
+  .puzzle-card {
+    background: linear-gradient(145deg, #2a1e0e, #1f1508);
+    border: 1px solid rgba(200,134,10,0.2);
+    border-radius: 16px;
+    padding: 36px 40px;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.5), inset 0 1px 0 rgba(200,134,10,0.1);
+    position: relative;
+    overflow: hidden;
+    animation: slideUp 0.6s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+  .puzzle-card::before {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(200,134,10,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .puzzle-number {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    color: var(--amber);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .puzzle-number::before {
+    content: '';
+    width: 24px; height: 1px;
+    background: var(--amber);
+  }
+
+  .puzzle-title {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--paper);
+    margin-bottom: 18px;
+    line-height: 1.5;
+  }
+
+  .clue-box {
+    background: rgba(253,246,227,0.04);
+    border-left: 3px solid var(--amber);
+    border-radius: 0 8px 8px 0;
+    padding: 16px 20px;
+    margin-bottom: 24px;
+    font-size: 0.95rem;
+    color: #cbb898;
+    line-height: 1.85;
+  }
+  .clue-box strong { color: var(--gold); }
+  .clue-box em { color: var(--rust); font-style: normal; font-weight: 700; }
+
+  /* ── OPTIONS (multiple choice) ── */
+  .options {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .option-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 20px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    cursor: pointer;
+    color: #c8b898;
+    font-size: 0.92rem;
+    font-family: 'Noto Sans TC', sans-serif;
+    text-align: left;
+    transition: all 0.25s ease;
+    width: 100%;
+  }
+  .option-btn:hover {
+    background: rgba(200,134,10,0.1);
+    border-color: rgba(200,134,10,0.4);
+    color: var(--paper);
+    transform: translateX(4px);
+  }
+  .option-btn .opt-key {
+    width: 28px; height: 28px;
+    border-radius: 6px;
+    background: rgba(200,134,10,0.15);
+    border: 1px solid rgba(200,134,10,0.3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--amber);
+    flex-shrink: 0;
+  }
+  .option-btn.correct {
+    background: rgba(74,103,65,0.25) !important;
+    border-color: var(--sage) !important;
+    color: #a8d4a0 !important;
+    animation: pulse-green 0.5s ease;
+  }
+  .option-btn.wrong {
+    background: rgba(168,76,47,0.2) !important;
+    border-color: var(--rust) !important;
+    color: #d4846a !important;
+    animation: shake 0.4s ease;
+  }
+  .option-btn:disabled { cursor: default; }
+
+  /* ── FILL IN BLANK ── */
+  .fill-wrap {
+    display: flex;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .fill-input {
+    flex: 1;
+    padding: 13px 18px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 10px;
+    color: var(--paper);
+    font-size: 1rem;
+    font-family: 'Noto Sans TC', sans-serif;
+    transition: border-color 0.2s;
+    outline: none;
+  }
+  .fill-input:focus { border-color: var(--amber); }
+  .fill-input.correct { border-color: var(--sage); background: rgba(74,103,65,0.15); }
+  .fill-input.wrong { border-color: var(--rust); animation: shake 0.4s ease; }
+
+  .submit-btn {
+    padding: 13px 24px;
+    background: linear-gradient(135deg, var(--amber), var(--gold));
+    border: none;
+    border-radius: 10px;
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 0.9rem;
+    font-family: 'Noto Sans TC', sans-serif;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    white-space: nowrap;
+  }
+  .submit-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(200,134,10,0.4); }
+  .submit-btn:active { transform: translateY(0); }
+
+  /* ── FEEDBACK ── */
+  .feedback {
+    margin-top: 16px;
+    padding: 14px 18px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  .feedback.show { display: block; }
+  .feedback.success {
+    background: rgba(74,103,65,0.2);
+    border: 1px solid rgba(74,103,65,0.4);
+    color: #a8d4a0;
+  }
+  .feedback.error {
+    background: rgba(168,76,47,0.2);
+    border: 1px solid rgba(168,76,47,0.4);
+    color: #d4846a;
+  }
+  .feedback .icon { font-size: 1.1em; margin-right: 6px; }
+
+  /* ── NEXT BUTTON ── */
+  .next-btn {
+    display: none;
+    margin-top: 20px;
+    padding: 14px 32px;
+    background: transparent;
+    border: 1px solid var(--amber);
+    border-radius: 10px;
+    color: var(--amber);
+    font-size: 0.9rem;
+    font-family: 'Noto Sans TC', sans-serif;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 0.1em;
+    transition: all 0.25s;
+  }
+  .next-btn.show { display: inline-flex; align-items: center; gap: 8px; }
+  .next-btn:hover { background: var(--amber); color: var(--ink); }
+
+  /* ── VICTORY ── */
+  .victory {
+    display: none;
+    text-align: center;
+    padding: 60px 40px;
+    animation: zoomIn 0.6s cubic-bezier(0.34,1.56,0.64,1) both;
+  }
+  .victory.show { display: block; }
+  .victory .trophy { font-size: 4rem; margin-bottom: 20px; animation: float 3s ease-in-out infinite; }
+  .victory h2 {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 2rem;
+    color: var(--gold);
+    margin-bottom: 12px;
+    text-shadow: 0 0 30px rgba(212,168,67,0.5);
+  }
+  .victory p { color: #9a8a75; font-size: 1rem; line-height: 1.8; }
+  .victory .score-badge {
+    display: inline-block;
+    margin: 24px 0 0;
+    padding: 12px 32px;
+    background: linear-gradient(135deg, var(--amber), var(--gold));
+    border-radius: 100px;
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 1rem;
+    letter-spacing: 0.1em;
+  }
+
+  /* ── HINT ── */
+  .hint-toggle {
+    font-size: 0.78rem;
+    color: #6a5a45;
+    cursor: pointer;
+    margin-top: 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 0.2s;
+  }
+  .hint-toggle:hover { color: var(--mist); }
+  .hint-content {
+    margin-top: 10px;
+    padding: 12px 16px;
+    background: rgba(138,163,176,0.08);
+    border: 1px dashed rgba(138,163,176,0.2);
+    border-radius: 8px;
+    font-size: 0.85rem;
+    color: var(--mist);
+    display: none;
+    line-height: 1.7;
+  }
+  .hint-content.show { display: block; animation: fadeIn 0.3s ease; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeDown { from { opacity:0; transform:translateY(-20px); } to { opacity:1; transform:none; } }
+  @keyframes slideUp { from { opacity:0; transform:translateY(30px); } to { opacity:1; transform:none; } }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+  @keyframes zoomIn { from { opacity:0; transform:scale(0.85); } to { opacity:1; transform:scale(1); } }
+  @keyframes float { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-10px); } }
+  @keyframes shake {
+    0%,100% { transform:translateX(0); }
+    20% { transform:translateX(-6px); }
+    40% { transform:translateX(6px); }
+    60% { transform:translateX(-4px); }
+    80% { transform:translateX(4px); }
+  }
+  @keyframes pulse-green {
+    0% { box-shadow:0 0 0 0 rgba(74,103,65,0.5); }
+    100% { box-shadow:0 0 0 12px rgba(74,103,65,0); }
+  }
+
+  /* ── TIMER BAR (fixed top) ── */
+  .timer-bar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    background: rgba(20,12,3,0.94);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(200,134,10,0.2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 24px;
+    gap: 12px;
+  }
+  .t-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.22em;
+    color: #7a6a55;
+    white-space: nowrap;
+    text-transform: uppercase;
+  }
+  .timer-display {
+    font-family: 'Noto Serif TC', serif;
+    font-size: 1.4rem;
+    font-weight: 900;
+    color: var(--gold);
+    letter-spacing: 0.06em;
+    text-shadow: 0 0 16px rgba(212,168,67,0.5);
+    min-width: 108px;
+    text-align: center;
+  }
+  .timer-display.penalty-flash {
+    animation: penaltyPulse 0.7s ease forwards;
+  }
+  .penalty-tag {
+    font-size: 0.7rem;
+    color: var(--rust);
+    background: rgba(168,76,47,0.15);
+    border: 1px solid rgba(168,76,47,0.35);
+    border-radius: 4px;
+    padding: 3px 8px;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .penalty-tag.show { opacity: 1; }
+  .hint-stat {
+    font-size: 0.7rem;
+    color: #7a6a55;
+    white-space: nowrap;
+  }
+  .hint-stat b { color: var(--rust); }
+
+  @keyframes penaltyPulse {
+    0%   { color: var(--rust); text-shadow: 0 0 24px rgba(168,76,47,0.9); transform: scale(1.12); }
+    60%  { color: #e8903a; }
+    100% { color: var(--gold); text-shadow: 0 0 16px rgba(212,168,67,0.5); transform: scale(1); }
+  }
+
+  /* ── RESPONSIVE ── */
+  .scene { padding-top: 80px; }
+  @media (max-width: 600px) {
+    .puzzle-card { padding: 24px 20px; }
+    .fill-wrap { flex-direction: column; }
+    .timer-bar { padding: 8px 12px; gap: 8px; }
+    .timer-display { font-size: 1.1rem; min-width: 86px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TIMER BAR (fixed top) -->
+<div class="timer-bar">
+  <span class="t-label">⏱ 計時</span>
+  <div class="timer-display" id="timerDisplay">00:00</div>
+  <div class="penalty-tag" id="penaltyTag">＋10 分鐘</div>
+  <div class="hint-stat">提示已用 <b id="hintUsedTotal">0</b> 條</div>
+</div>
+
+<div class="scene">
+
+  <!-- HEADER -->
+  <header class="header">
+    <div class="subtitle">北興國中圖書館</div>
+    <h1>密室<span>解謎</span></h1>
+    <div class="tagline">通過六關考驗，解開圖書館的最終密碼</div>
+  </header>
+
+  <!-- PROGRESS -->
+  <div class="progress-wrap">
+    <span class="progress-label">解謎進度</span>
+    <div class="progress-track">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+    <span class="progress-count" id="progressCount">0 / 6</span>
+  </div>
+
+  <!-- PUZZLE AREA -->
+  <div id="puzzleArea"></div>
+
+  <!-- VICTORY -->
+  <div class="victory" id="victory">
+    <div class="trophy">📚</div>
+    <h2>恭喜！你破解了圖書館密室！</h2>
+    <p id="victoryDetail">
+      你已精通北興圖書館的所有秘密。<br>
+      從借書規則到中國圖書十大分類，<br>
+      你是真正的圖書館達人！
+    </p>
+    <div class="score-badge" id="scoreBadge">🏅 計算結果中…</div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  六關謎題設計 — 需要推理、計算、拼組才能得出答案
+// ═══════════════════════════════════════════════
+const puzzles = [
+
+  // ── 關卡一：數字密碼鎖 ──
+  // 推理：借書上限本數 × 逾期停權倍率 = 密碼
+  // 3本 × 2倍 = 6
+  {
+    id: 1,
+    type: 'fill',
+    location: '【關卡一：塵封的密碼鎖】',
+    story: `你推開圖書館的沉重大門，空氣中飄著舊書香。
+      眼前的玻璃展示櫃上，有一個生鏽的三位數密碼鎖。
+      鎖上貼著一張褪色的字條：`,
+    riddle: `「學生一次最多能帶走幾本書，就是密碼的<strong>第一位</strong>。<br>
+      若你借走一本書逾期一天，館方扣留你借書資格的天數，就是密碼的<strong>第二位</strong>。<br>
+      把這兩個數字相加，答案就是密碼的<strong>第三位</strong>。」`,
+    answer: '325',
+    hints: [
+      '想想學生借書的「上限本數」，以及逾期一日的「停權天數」——這兩個數字都藏在館規裡。',
+      '第一位和第二位各是一個個位數，第三位是這兩個數字加總的結果，三位依序排列。',
+      '三個數字都是個位數，想清楚每個位置分別代表什麼意思，再把它們並排。'
+    ],
+    explain: '密碼是 <strong>325</strong>！學生借書上限 3 本（第一位），逾期一日停權 2 日（第二位），3+2=5（第三位）。咔嚓——鎖開了！'
+  },
+
+  // ── 關卡二：書架座標 ──
+  // 推理：找到「教育」類的分類號前三碼
+  // 社會科學類 500，教育 = 520，取前三位 → 520
+  {
+    id: 2,
+    type: 'fill',
+    location: '【關卡二：消失的藏寶圖】',
+    story: `展示櫃裡有一張地圖碎片，上面畫著書架迷宮。
+      碎片旁邊有一封信，信封上寫著：「找到存放
+      <em>教育類書籍</em>的書架，其索書號前三碼
+      就是打開下一扇門的鑰匙。」`,
+    riddle: `書架迷宮的入口標示著中國圖書分類口訣碑文：<br><br>
+      <span style="font-family:'Noto Serif TC';line-height:2.2;color:#d4b870">
+      0零零總總是總類<br>
+      1一思一想是哲學<br>
+      2阿彌陀佛是宗教<br>
+      3山明水秀真自然<br>
+      4實際應用妙科學<br>
+      <strong style="color:#e8c840">5我交朋友是社會</strong><br>
+      6六朝古都在中國<br>
+      7七大奇景世界遊<br>
+      8八仙過海說故事<br>
+      9音樂美術最長久
+      </span><br><br>
+      地圖下方還留有殘缺的索書號對照表：<br>
+      <span style="color:#a0b8a0">500 總論 ／ 510 統計 ／ 5<span style="background:#3a2a10;padding:0 8px">??</span> 教育 ／ 530 禮俗…</span>`,
+    answer: '520',
+    hints: [
+      '「教育」屬於哪一個大類？先從口訣找出開頭數字，再看 5XX 的子分類順序。',
+      '社會科學大類開頭是 5；子分類由 500 起，每個主題間距 10——教育緊接在統計（510）之後。',
+      '想想 510 再加 10 是多少，就能找到教育的三位數分類號。'
+    ],
+    explain: '鑰匙是 <strong>520</strong>！「教育」屬於 5 開頭的社會科學類，子號為 520。書架座標解鎖！'
+  },
+
+  // ── 關卡三：時間謎題 ──
+  // 推理：圖書館下午開放時段 2點~4點，共幾小時 = 2
+  //       上午開放 9點~12點，共幾小時 = 3
+  //       合計一天開放 = 5 小時 → 密碼「一天開放幾小時」
+  // 但我們要讓它更有趣：下午小時 × 上午小時 = 2 × 3 = 6
+  // → 答案 6，用「下午時數乘以上午時數」來包裝
+  {
+    id: 3,
+    type: 'fill',
+    location: '【關卡三：館長的時鐘】',
+    story: `走廊盡頭掛著一面奇怪的時鐘，鐘面上的數字全被館長用紙條遮住了。
+      鐘旁釘著一張告示：`,
+    riddle: `「時鐘指向的秘密數字，等於——<br>
+      <strong>圖書館上午開放的小時數</strong>，乘以<strong>下午開放的小時數</strong>。」<br><br>
+      牆上另貼著一張模糊的「本週公告」：<br>
+      <span style="color:#9a9080;font-size:0.9em">
+      📌 本館開放時間：週一至週五<br>
+      　　上午：? 點 整 開館，日正當中關門<br>
+      　　下午：未時整（14:00）開館，申時末（16:00）閉館<br>
+      　　※ 段考前一週暫停借書服務
+      </span><br><br>
+      角落的日曆上，有人用紅筆圈出了 <strong>「9」</strong>，旁邊寫著「上午開始」。`,
+    answer: '6',
+    hints: [
+      '「日正當中」是中午 12 點。先算出上午開館到關館共幾小時，再算下午幾小時，最後相乘。',
+      '上午從 9 點到 12 點；下午從 14 點（未時）到 16 點（申時末）。兩段分別是幾小時？',
+      '把上午小時數和下午小時數寫下來，題目要的是兩者的乘積，不是加總。'
+    ],
+    explain: '時鐘的秘密數字是 <strong>6</strong>！上午 9~12 點共 3 小時，下午 2~4 點共 2 小時，3×2=6。時鐘的指針撥到 6 點，隱藏暗門彈開了！'
+  },
+
+  // ── 關卡四：書脊密語 ──
+  // 推理：根據書標資訊，v=部冊號，c=複本號
+  // 書標：374.59 / 8676 / 2006 / V.1 C.32 / 024089
+  // 題目問：「這本書在館內共有幾本相同的複本？」→ C.32 → 32
+  // 但更有趣的包裝：謎題呈現為殘缺書標，要求推算「複本號」
+  {
+    id: 4,
+    type: 'fill',
+    location: '【關卡四：書脊上的密語】',
+    story: `你在藏書室深處發現一本用鐵鍊鎖住的古老帳冊。
+      帳冊封面貼著一張書標，但部分內容被墨水汙染，
+      只剩下模糊的數字痕跡。帳冊的鎖需要輸入
+      「此書在館內的複本數量」才能開啟。`,
+    riddle: `<div style="display:inline-block;background:#1a1008;border:2px solid #6a5030;padding:16px 24px;border-radius:8px;font-family:monospace;font-size:1.1rem;line-height:2;text-align:center;color:#e8d4a0">
+      <div style="font-size:0.7rem;color:#806040;margin-bottom:4px">── 書標 ──</div>
+      <div>874</div>
+      <div>8676</div>
+      <div>2006</div>
+      <div><strong style="color:#e8c040">V.1　C.?</strong></div>
+      <div style="font-size:0.8rem;color:#806040">024089</div>
+    </div><br><br>
+    旁邊的說明板上寫著：<br>
+    <span style="color:#9a9080;font-size:0.92em">
+    「書標中，<strong>V.</strong> 代表部冊號（第幾集），<strong>C.</strong> 代表複本號（館內第幾本）。<br>
+    污損的 C. 後面那個數字，加上 V. 後面的數字，總和是 <strong>33</strong>。」
+    </span>`,
+    answer: '32',
+    hints: [
+      '書標上 V. 後面的數字清晰可見。題目說 V. 和 C. 兩個數字的總和是 33，試著用減法還原 C.。',
+      'V. 是部冊號，書標上可以直接看到它是多少。用總和 33 減去 V. 的數值，就能算出 C.。',
+      '思路是對的：已知總和，已知其中一個數，用減法就能求出另一個——答案是兩位數。'
+    ],
+    explain: '複本號是 <strong>32</strong>！書標上 V.1（第一集），V+C 總和為 33，所以 C = 33−1 = 32。這本書在館內共有 32 本！帳冊的鎖開了。'
+  },
+
+  // ── 關卡五：館藏密語 ──
+  // 推理：登錄號是「此書在館內的身分證號碼」，條碼下顯示 00030239
+  // 題目：從殘缺條碼推算登錄號末四碼的各位數之和
+  // 條碼：00030239 → 末四碼 0239 → 0+2+3+9 = 14
+  {
+    id: 5,
+    type: 'fill',
+    location: '【關卡五：條碼室的幽靈】',
+    story: `通往最終密室的鐵門邊，有一台老舊的條碼掃描機。
+      掃描機螢幕閃爍著提示：「輸入指定書籍登錄號末四碼的
+      <strong>各位數字之和</strong>，即可解鎖。」<br><br>
+      地上散落著一張書的封底照片，條碼標籤印著：`,
+    riddle: `<div style="display:inline-block;background:#0a0a0f;border:1px solid #404060;padding:20px 28px;border-radius:6px;text-align:center">
+      <div style="font-size:0.65rem;color:#8080a0;letter-spacing:0.2em;margin-bottom:10px">嘉義市立北興國民中學圖書館</div>
+      <div style="display:flex;gap:2px;justify-content:center;margin-bottom:8px">
+        ${[1,0,0,1,1,0,1,0,0,1,1,1,0,1,0,1].map(b=>`<div style="width:${b?3:2}px;height:40px;background:${b?'#e8e8e8':'#0a0a0f'}"></div>`).join('')}
+      </div>
+      <div style="font-family:monospace;color:#d0d0e0;font-size:1rem;letter-spacing:0.15em">0003<strong style="color:#f0e060">0239</strong></div>
+    </div><br><br>
+    <span style="color:#9a9080;font-size:0.9em">掃描機旁的便條：「取登錄號的後四碼，將每一位數字逐一相加，即為密碼。」</span>`,
+    answer: '14',
+    hints: [
+      '登錄號條碼下方有完整數字，先找出後四碼是哪四個數字。',
+      '後四碼中，有些數字很小（甚至是 0），逐一辨識出來後，把全部數字相加。',
+      '四個數字中最大的是個位數，把它們一個一個加起來，注意不要跳過任何一位。'
+    ],
+    explain: '密碼是 <strong>14</strong>！登錄號 00030239 的後四碼為 0239，各位數相加：0+2+3+9 = 14。掃描機發出一聲嗶響，鐵門緩緩打開……'
+  },
+
+  // ── 關卡六：最終密碼 ──
+  // 多步驟推理：
+  // 線索A：漫畫不外借 → 漫畫的中文字數 = 2（漫畫）
+  // 線索B：教職員借書天數30，學生14，差 = 16
+  // 線索C：VIP入場需要閱讀徽章幾張 = 5
+  // 最終密碼 = 線索A的數字 + 線索C的數字 − 線索B的個位數 = 2 + 5 − 6 = 1
+  // 改成更清晰：
+  // A = 館內有幾種「不外借」的資料類型（漫畫、雜誌）= 2
+  // B = VIP入場最低徽章數 = 5
+  // C = 逾期一日停權幾日 = 2
+  // 密碼 = A × B ÷ C = 2 × 5 ÷ 2 = 5
+  // 改成整數更好：A=5（VIP徽章），B=2（不外借類型），C=5+2+2=9? 太複雜
+  // 最乾淨設計：
+  // 密碼 = (VIP最低徽章數) + (館內不外借資料種類數) × (逾期停權倍率)
+  //       = 5 + 2 × 2 = 9
+  {
+    id: 6,
+    type: 'fill',
+    location: '【關卡六：館長的遺囑】',
+    story: `最終密室的中央，有一個古老的保險箱。
+      保險箱上插著一封信，信上寫著：<br>
+      <em style="color:#c8a860">「我將圖書館三個永恆的數字編成了密碼。
+      找到它們，將它們依照我留下的算式組合，
+      密箱就會打開。」</em><br><br>
+      信封裡附著三張褪色的便條：`,
+    riddle: `<div style="display:grid;gap:12px;margin:4px 0">
+      <div style="background:rgba(80,60,20,0.3);border:1px dashed #806030;border-radius:8px;padding:14px 18px">
+        <span style="color:#d4a840;font-size:0.7rem;letter-spacing:0.2em">便條 α</span><br>
+        <span style="color:#c8b890">「每學期，收集到這個數量的閱讀徽章，<br>
+        才有資格參加 VIP 入場會，挑選滿山滿谷的禮物。」</span>
+      </div>
+      <div style="background:rgba(80,60,20,0.3);border:1px dashed #806030;border-radius:8px;padding:14px 18px">
+        <span style="color:#d4a840;font-size:0.7rem;letter-spacing:0.2em">便條 β</span><br>
+        <span style="color:#c8b890">「館內有兩種珍貴的資料，只能在館內閱讀，<br>
+        任何人都無法把它們帶出圖書館的大門。」</span>
+      </div>
+      <div style="background:rgba(80,60,20,0.3);border:1px dashed #806030;border-radius:8px;padding:14px 18px">
+        <span style="color:#d4a840;font-size:0.7rem;letter-spacing:0.2em">便條 γ</span><br>
+        <span style="color:#c8b890">「若你借了一本書，比規定晚還了一天，<br>
+        你的借書資格將被暫停的天數。」</span>
+      </div>
+    </div><br>
+    <div style="background:rgba(200,134,10,0.1);border:1px solid rgba(200,134,10,0.3);border-radius:8px;padding:14px 18px;font-family:'Noto Serif TC';color:#e8c860;text-align:center;font-size:1.05rem">
+      密碼 ＝ α ×（β＋γ）
+    </div>`,
+    answer: '20',
+    hints: [
+      '三張便條各對應一個數字：α 藏在 VIP 活動規定裡，β 數一數館內哪些東西不外借，γ 在逾期罰則中。',
+      'α 是進場資格的徽章數量門檻；β 是「僅供館內閱讀」的資料有幾種（提示：漫畫和另一種）；γ 是逾期一天被扣的天數。',
+      '確認三個數字後，依序代入算式 α×(β+γ)，先算括號內的加法，再做乘法。'
+    ],
+    explain: '最終密碼是 <strong>20</strong>！α=5（VIP需5張徽章），β=2（漫畫與雜誌不外借），γ=2（逾期一日停權二日）。5×(2+2)=5×4=20。保險箱彈開——你破解了圖書館最深的秘密！'
+  }
+
+];
+
+let current = 0;
+let solved = 0;
+
+// ── TIMER ──────────────────────────────────────
+let startTime = Date.now();
+let penaltySeconds = 0;   // accumulated penalty in seconds
+let totalHintsUsed = 0;
+let timerInterval = null;
+
+function pad(n) { return String(n).padStart(2, '0'); }
+
+function formatTime(totalSec) {
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  if (h > 0) return `${pad(h)}:${pad(m)}:${pad(s)}`;
+  return `${pad(m)}:${pad(s)}`;
+}
+
+function startTimer() {
+  startTime = Date.now();
+  timerInterval = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - startTime) / 1000) + penaltySeconds;
+    document.getElementById('timerDisplay').textContent = formatTime(elapsed);
+  }, 500);
+}
+
+function stopTimer() {
+  clearInterval(timerInterval);
+  timerInterval = null;
+}
+
+function getTotalSeconds() {
+  return Math.floor((Date.now() - startTime) / 1000) + penaltySeconds;
+}
+
+function addPenalty() {
+  penaltySeconds += 600; // +10 minutes
+  totalHintsUsed++;
+  document.getElementById('hintUsedTotal').textContent = totalHintsUsed;
+
+  // Flash penalty notice
+  const tag = document.getElementById('penaltyTag');
+  const disp = document.getElementById('timerDisplay');
+  tag.classList.add('show');
+  disp.classList.remove('penalty-flash');
+  void disp.offsetWidth;
+  disp.classList.add('penalty-flash');
+  setTimeout(() => {
+    tag.classList.remove('show');
+    disp.classList.remove('penalty-flash');
+  }, 2800);
+}
+
+// ── PROGRESS ───────────────────────────────────
+function updateProgress() {
+  const pct = (solved / puzzles.length) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressCount').textContent = `${solved} / ${puzzles.length}`;
+}
+
+// ── RENDER PUZZLE ──────────────────────────────
+let wrongAttempts = 0;
+let hintLevel = 0;
+
+function renderPuzzle(idx) {
+  if (idx >= puzzles.length) {
+    stopTimer();
+    document.getElementById('puzzleArea').style.display = 'none';
+    showVictory();
+    return;
+  }
+
+  wrongAttempts = 0;
+  hintLevel = 0;
+  const p = puzzles[idx];
+  const area = document.getElementById('puzzleArea');
+
+  area.innerHTML = `
+    <div class="puzzle-card" id="card">
+      <div class="puzzle-number">謎題 ${p.id} / ${puzzles.length} &nbsp;&nbsp; ${p.location}</div>
+      <div class="clue-box" style="border-left-color:#7a6a45;color:#b8a880;font-size:0.92rem;line-height:1.9">${p.story}</div>
+      <div class="puzzle-title" style="margin-top:20px;font-size:1.05rem">${p.riddle}</div>
+      <div style="margin-top:24px">
+        <div class="fill-wrap">
+          <input class="fill-input" id="fillInput" type="text" placeholder="輸入密碼…" maxlength="10"
+            onkeydown="if(event.key==='Enter') checkFill()">
+          <button class="submit-btn" onclick="checkFill()">解鎖</button>
+        </div>
+      </div>
+      <div class="feedback" id="feedback"></div>
+      <button class="next-btn" id="nextBtn" onclick="nextPuzzle()">
+        ${idx < puzzles.length - 1 ? '前往下一關 →' : '🔓 開啟保險箱'}
+      </button>
+      <div style="margin-top:24px">
+        <div class="hint-toggle" id="hintToggle" onclick="revealNextHint()">
+          🕯️ 點燃燭光取得提示 <span style="color:var(--rust);font-size:0.75em">（每條 +10 分鐘）</span>
+        </div>
+        <div class="hint-content" id="hintBox"></div>
+      </div>
+    </div>
+  `;
+
+  area.style.display = '';
+  area.querySelector('.puzzle-card').style.animation = 'slideUp 0.5s cubic-bezier(0.34,1.56,0.64,1) both';
+}
+
+// ── HINTS ──────────────────────────────────────
+function revealNextHint() {
+  const p = puzzles[current];
+  const box = document.getElementById('hintBox');
+  const toggle = document.getElementById('hintToggle');
+  if (hintLevel >= p.hints.length) return;
+
+  addPenalty();
+
+  const newLine = `
+    <div style="margin-bottom:8px;padding:8px 0;border-bottom:1px solid rgba(200,134,10,0.1)">
+      <span style="color:#d4a840;font-size:0.68rem;letter-spacing:0.18em">線索 ${hintLevel + 1}</span>
+      <span style="color:var(--rust);font-size:0.68rem;margin-left:8px">＋10 分鐘</span><br>
+      <span style="color:#b8a880">${p.hints[hintLevel]}</span>
+    </div>`;
+  box.innerHTML += newLine;
+  box.classList.add('show');
+  hintLevel++;
+
+  if (hintLevel >= p.hints.length) {
+    toggle.style.opacity = '0.35';
+    toggle.style.cursor = 'default';
+    toggle.innerHTML = '🕯️ 提示已全數揭示';
+  } else {
+    toggle.innerHTML = `🕯️ 再取一條線索 <span style="color:var(--rust);font-size:0.75em">（+10 分鐘，還剩 ${p.hints.length - hintLevel} 條）</span>`;
+  }
+}
+
+// ── CHECK ANSWER ───────────────────────────────
+function triggerShake(el) {
+  el.classList.remove('wrong');
+  void el.offsetWidth;
+  el.classList.add('wrong');
+  setTimeout(() => el.classList.remove('wrong'), 500);
+}
+
+function checkFill() {
+  const p = puzzles[current];
+  const input = document.getElementById('fillInput');
+  const val = input.value.trim();
+  const fb = document.getElementById('feedback');
+  const nb = document.getElementById('nextBtn');
+
+  if (!val) return;
+
+  if (val === p.answer) {
+    input.disabled = true;
+    document.querySelector('.submit-btn').disabled = true;
+    input.classList.add('correct');
+    fb.className = 'feedback show success';
+    fb.innerHTML = `<span class="icon">✅</span>${p.explain}`;
+    nb.classList.add('show');
+    solved++;
+    updateProgress();
+  } else {
+    wrongAttempts++;
+    triggerShake(input);
+    setTimeout(() => {
+      input.classList.remove('wrong');
+      input.value = '';
+      input.focus();
+    }, 500);
+    const errMsgs = [
+      '密碼不對——仔細重讀情境，找出隱藏的數字。',
+      '再想想……試著把每個線索拆開逐步推算。',
+      '還差一點！確認算式中每個數字的來源是否正確。'
+    ];
+    fb.className = 'feedback show error';
+    fb.innerHTML = `<span class="icon">❌</span>${errMsgs[Math.min(wrongAttempts - 1, errMsgs.length - 1)]}`;
+  }
+}
+
+function nextPuzzle() {
+  current++;
+  hintLevel = 0;
+  renderPuzzle(current);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── VICTORY ────────────────────────────────────
+function showVictory() {
+  const total = getTotalSeconds();
+  const real = total - penaltySeconds;
+  const pm = Math.floor(penaltySeconds / 60);
+  const vh = Math.floor(total / 3600);
+  const vm = Math.floor((total % 3600) / 60);
+  const vs = total % 60;
+  const timeStr = vh > 0
+    ? `${vh} 小時 ${vm} 分 ${vs} 秒`
+    : vm > 0 ? `${vm} 分 ${vs} 秒` : `${vs} 秒`;
+  const realStr = (() => {
+    const rh = Math.floor(real / 3600);
+    const rm = Math.floor((real % 3600) / 60);
+    const rs = real % 60;
+    return rh > 0 ? `${rh} 小時 ${rm} 分 ${rs} 秒` : rm > 0 ? `${rm} 分 ${rs} 秒` : `${rs} 秒`;
+  })();
+
+  document.getElementById('victoryDetail').innerHTML = `
+    你已精通北興圖書館的所有秘密！<br>
+    從借書規則到中國圖書十大分類，你是真正的圖書館達人。
+  `;
+  document.getElementById('scoreBadge').innerHTML = `
+    🏅 最終時間：${timeStr}<br>
+    <span style="font-size:0.8em;font-weight:400;opacity:0.8">
+      實際作答 ${realStr}　／　提示罰時 +${pm} 分鐘　／　共用提示 ${totalHintsUsed} 條
+    </span>
+  `;
+  document.getElementById('victory').classList.add('show');
+  document.getElementById('timerDisplay').textContent = formatTime(total);
+}
+
+// ── INIT ───────────────────────────────────────
+renderPuzzle(0);
+updateProgress();
+startTimer();
+</script>
+</body>
+</html>
